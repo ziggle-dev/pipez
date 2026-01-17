@@ -1,0 +1,174 @@
+// Pipe Configuration GUI
+// Uses shared Common.ui for consistent styling
+
+$C = "../Common.ui";
+
+// Custom styles for mode toggle buttons
+@ModeButtonStyle = $C.@SecondaryTextButtonStyle;
+@ModeButtonSelectedStyle = $C.@TextButtonStyle;
+
+@SectionTitle = Label {
+  Style: (FontSize: 14, TextColor: #ccb588, RenderUppercase: true, RenderBold: true);
+  Anchor: (Bottom: 8);
+  Text: @Text;
+};
+
+@InfoLabel = Label {
+  Style: (FontSize: 13, TextColor: #96a9be);
+  Anchor: (Bottom: 4);
+  Text: @Text;
+};
+
+@HintLabel = Label {
+  Style: (FontSize: 11, TextColor: #6e7da1);
+  Anchor: (Top: 4, Bottom: 8);
+  Text: @Text;
+};
+
+@Separator = Group {
+  Anchor: (Height: 1, Bottom: 12);
+  Background: #5e512c;
+};
+
+// Main page overlay
+$C.@PageOverlay {
+  LayoutMode: Middle;
+
+  // Container
+  $C.@Container {
+    Anchor: (Width: 380);
+
+    #Title {
+      $C.@Title {
+        @Text = "Pipe Configuration";
+      }
+    }
+
+    #Content {
+      // Pipe Info Section
+      Group #InfoSection {
+        LayoutMode: Top;
+        Anchor: (Bottom: 12);
+
+        @InfoLabel #PositionLabel {
+          @Text = "Position: 0, 0, 0";
+        }
+
+        @InfoLabel #TypeLabel {
+          @Text = "Type: Basic";
+        }
+
+        @InfoLabel #NetworkLabel {
+          @Text = "Network: Isolated";
+        }
+      }
+
+      @Separator {}
+
+      // Mode Section
+      Group #ModeSection {
+        LayoutMode: Top;
+        Anchor: (Bottom: 12);
+
+        @SectionTitle {
+          @Text = "Mode";
+        }
+
+        Group {
+          LayoutMode: Left;
+          Anchor: (Height: 44, Bottom: 4);
+
+          $C.@SecondaryTextButton #InputModeButton {
+            @Text = "INPUT";
+            Anchor: (Width: 140, Height: 44, Right: 8);
+          }
+
+          $C.@TextButton #OutputModeButton {
+            @Text = "OUTPUT";
+            Anchor: (Width: 140, Height: 44);
+          }
+        }
+
+        @HintLabel {
+          @Text = "INPUT: Pull from inventory | OUTPUT: Push to inventory";
+        }
+      }
+
+      @Separator {}
+
+      // Priority Section
+      Group #PrioritySection {
+        LayoutMode: Top;
+        Anchor: (Bottom: 12);
+
+        @SectionTitle {
+          @Text = "Priority";
+        }
+
+        Group {
+          LayoutMode: Left;
+          Anchor: (Height: 44, Bottom: 4);
+
+          $C.@TertiaryTextButton #PriorityDownButton {
+            @Text = "-";
+            Anchor: (Width: 44, Height: 44, Right: 8);
+          }
+
+          Label #PriorityValue {
+            Text: "0";
+            Style: (FontSize: 20, TextColor: #b7cedd, HorizontalAlignment: Center, VerticalAlignment: Center, RenderBold: true);
+            Anchor: (Width: 60, Height: 44, Right: 8);
+            Background: #000000(0.3);
+          }
+
+          $C.@TertiaryTextButton #PriorityUpButton {
+            @Text = "+";
+            Anchor: (Width: 44, Height: 44);
+          }
+        }
+
+        @HintLabel {
+          @Text = "Higher priority outputs receive items first";
+        }
+      }
+
+      // Network Stats Section (shown when connected)
+      Group #NetworkStatsSection {
+        LayoutMode: Top;
+        Anchor: (Bottom: 12);
+        Visible: false;
+
+        @Separator {}
+
+        @SectionTitle {
+          @Text = "Network Statistics";
+        }
+
+        @InfoLabel #PipeCountLabel {
+          @Text = "Pipes in network: 0";
+        }
+
+        @InfoLabel #InputCountLabel {
+          @Text = "Input nodes: 0";
+        }
+
+        @InfoLabel #OutputCountLabel {
+          @Text = "Output nodes: 0";
+        }
+      }
+
+      @Separator {}
+
+      // Close Button
+      Group {
+        Anchor: (Height: 44);
+        LayoutMode: Middle;
+
+        $C.@SecondaryTextButton #CloseButton {
+          @Text = "Close";
+          Anchor: (Width: 120, Height: 44);
+        }
+      }
+    }
+  }
+}

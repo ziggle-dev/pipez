@@ -1,0 +1,37 @@
+{
+  "Variant": true,
+  "Parent": "Basic_Pipe_Item",
+  "BlockType": {
+    "Interactions": {
+      "Use": "pipe_configure"
+    },
+    "InteractionHint": "server.interactionHints.open",
+    "Flags": {
+      "IsUsable": true
+    },
+    "CustomModel": "Blocks/Pipes/Basic_Pipe_Corner.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "BlockTextures/Pipes/texture.png",
+        "Weight": 1
+      }
+    ],
+    "DrawType": "Model",
+    "Group": "Pipes",
+    "HitboxType": "Full",
+    "Material": "Solid",
+    "Opacity": "Solid",
+    "BlockSoundSetId": "Stone",
+    "Gathering": {
+      "Breaking": {
+        "Quality": 1,
+        "GatherType": "Rocks",
+        "ItemId": "Basic_Pipe_Item"
+      }
+    },
+    "ConnectedBlockRuleSet": {
+      "Type": "Pipe",
+      "BasePipeBlockId": "Basic_Pipe_Item"
+    }
+  }
+}

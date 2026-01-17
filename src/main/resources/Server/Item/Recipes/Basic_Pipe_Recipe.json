@@ -1,0 +1,22 @@
+{
+  "Input": [
+    {
+      "ItemId": "Stone",
+      "Quantity": 6
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "pipes:Basic_Pipe_Item",
+    "Quantity": 8
+  },
+  "BenchRequirement": [
+    {
+      "Id": "Woodcraft",
+      "Type": "Crafting",
+      "Categories": [
+        "Blocks"
+      ]
+    }
+  ],
+  "Seconds": 2
+}

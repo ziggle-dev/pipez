@@ -1,0 +1,9 @@
+# === Pipe Items ===
+
+items.Basic_Pipe_Item.name = Basic Pipe
+items.Basic_Pipe_Item_Straight.name = Basic Pipe
+items.Basic_Pipe_Item_Corner.name = Basic Pipe
+items.Basic_Pipe_Item_T.name = Basic Pipe
+items.Basic_Pipe_Item_Cross.name = Basic Pipe
+items.Basic_Pipe_Item_End.name = Basic Pipe
+items.Basic_Pipe_Item_Isolated.name = Basic Pipe

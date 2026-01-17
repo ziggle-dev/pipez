@@ -1,0 +1,94 @@
+{
+  "DefaultShape": "isolated",
+  "ConnectsToOtherMaterials": false,
+  "Shapes": {
+    "isolated": {
+      "PatternsToMatchAnyOf": [
+        {
+          "Type": "Custom",
+          "TransformRulesToOrientation": false,
+          "RulesToMatch": [
+            { "Position": {"X": 0, "Y": 0, "Z": -1}, "IncludeOrExclude": "Exclude", "BlockTypes": ["Basic_Pipe_Item", "Basic_Pipe_Item_Isolated", "Basic_Pipe_Item_End", "Basic_Pipe_Item_Straight", "Basic_Pipe_Item_Corner", "Basic_Pipe_Item_T", "Basic_Pipe_Item_Cross"] },
+            { "Position": {"X": 1, "Y": 0, "Z": 0}, "IncludeOrExclude": "Exclude", "BlockTypes": ["Basic_Pipe_Item", "Basic_Pipe_Item_Isolated", "Basic_Pipe_Item_End", "Basic_Pipe_Item_Straight", "Basic_Pipe_Item_Corner", "Basic_Pipe_Item_T", "Basic_Pipe_Item_Cross"] },
+            { "Position": {"X": 0, "Y": 0, "Z": 1}, "IncludeOrExclude": "Exclude", "BlockTypes": ["Basic_Pipe_Item", "Basic_Pipe_Item_Isolated", "Basic_Pipe_Item_End", "Basic_Pipe_Item_Straight", "Basic_Pipe_Item_Corner", "Basic_Pipe_Item_T", "Basic_Pipe_Item_Cross"] },
+            { "Position": {"X": -1, "Y": 0, "Z": 0}, "IncludeOrExclude": "Exclude", "BlockTypes": ["Basic_Pipe_Item", "Basic_Pipe_Item_Isolated", "Basic_Pipe_Item_End", "Basic_Pipe_Item_Straight", "Basic_Pipe_Item_Corner", "Basic_Pipe_Item_T", "Basic_Pipe_Item_Cross"] }
+          ]
+        }
+      ]
+    },
+    "end": {
+      "PatternsToMatchAnyOf": [
+        {
+          "Type": "Custom",
+          "TransformRulesToOrientation": false,
+          "AllowedPatternTransformations": { "IsCardinallyRotatable": true },
+          "RulesToMatch": [
+            { "Position": {"X": 0, "Y": 0, "Z": -1}, "IncludeOrExclude": "Include", "BlockTypes": ["Basic_Pipe_Item", "Basic_Pipe_Item_Isolated", "Basic_Pipe_Item_End", "Basic_Pipe_Item_Straight", "Basic_Pipe_Item_Corner", "Basic_Pipe_Item_T", "Basic_Pipe_Item_Cross"] },
+            { "Position": {"X": 1, "Y": 0, "Z": 0}, "IncludeOrExclude": "Exclude", "BlockTypes": ["Basic_Pipe_Item", "Basic_Pipe_Item_Isolated", "Basic_Pipe_Item_End", "Basic_Pipe_Item_Straight", "Basic_Pipe_Item_Corner", "Basic_Pipe_Item_T", "Basic_Pipe_Item_Cross"] },
+            { "Position": {"X": 0, "Y": 0, "Z": 1}, "IncludeOrExclude": "Exclude", "BlockTypes": ["Basic_Pipe_Item", "Basic_Pipe_Item_Isolated", "Basic_Pipe_Item_End", "Basic_Pipe_Item_Straight", "Basic_Pipe_Item_Corner", "Basic_Pipe_Item_T", "Basic_Pipe_Item_Cross"] },
+            { "Position": {"X": -1, "Y": 0, "Z": 0}, "IncludeOrExclude": "Exclude", "BlockTypes": ["Basic_Pipe_Item", "Basic_Pipe_Item_Isolated", "Basic_Pipe_Item_End", "Basic_Pipe_Item_Straight", "Basic_Pipe_Item_Corner", "Basic_Pipe_Item_T", "Basic_Pipe_Item_Cross"] }
+          ]
+        }
+      ]
+    },
+    "straight": {
+      "PatternsToMatchAnyOf": [
+        {
+          "Type": "Custom",
+          "TransformRulesToOrientation": false,
+          "AllowedPatternTransformations": { "IsCardinallyRotatable": true },
+          "RulesToMatch": [
+            { "Position": {"X": 0, "Y": 0, "Z": -1}, "IncludeOrExclude": "Include", "BlockTypes": ["Basic_Pipe_Item", "Basic_Pipe_Item_Isolated", "Basic_Pipe_Item_End", "Basic_Pipe_Item_Straight", "Basic_Pipe_Item_Corner", "Basic_Pipe_Item_T", "Basic_Pipe_Item_Cross"] },
+            { "Position": {"X": 0, "Y": 0, "Z": 1}, "IncludeOrExclude": "Include", "BlockTypes": ["Basic_Pipe_Item", "Basic_Pipe_Item_Isolated", "Basic_Pipe_Item_End", "Basic_Pipe_Item_Straight", "Basic_Pipe_Item_Corner", "Basic_Pipe_Item_T", "Basic_Pipe_Item_Cross"] },
+            { "Position": {"X": 1, "Y": 0, "Z": 0}, "IncludeOrExclude": "Exclude", "BlockTypes": ["Basic_Pipe_Item", "Basic_Pipe_Item_Isolated", "Basic_Pipe_Item_End", "Basic_Pipe_Item_Straight", "Basic_Pipe_Item_Corner", "Basic_Pipe_Item_T", "Basic_Pipe_Item_Cross"] },
+            { "Position": {"X": -1, "Y": 0, "Z": 0}, "IncludeOrExclude": "Exclude", "BlockTypes": ["Basic_Pipe_Item", "Basic_Pipe_Item_Isolated", "Basic_Pipe_Item_End", "Basic_Pipe_Item_Straight", "Basic_Pipe_Item_Corner", "Basic_Pipe_Item_T", "Basic_Pipe_Item_Cross"] }
+          ]
+        }
+      ]
+    },
+    "corner": {
+      "PatternsToMatchAnyOf": [
+        {
+          "Type": "Custom",
+          "TransformRulesToOrientation": false,
+          "AllowedPatternTransformations": { "IsCardinallyRotatable": true },
+          "RulesToMatch": [
+            { "Position": {"X": 0, "Y": 0, "Z": -1}, "IncludeOrExclude": "Include", "BlockTypes": ["Basic_Pipe_Item", "Basic_Pipe_Item_Isolated", "Basic_Pipe_Item_End", "Basic_Pipe_Item_Straight", "Basic_Pipe_Item_Corner", "Basic_Pipe_Item_T", "Basic_Pipe_Item_Cross"] },
+            { "Position": {"X": 1, "Y": 0, "Z": 0}, "IncludeOrExclude": "Include", "BlockTypes": ["Basic_Pipe_Item", "Basic_Pipe_Item_Isolated", "Basic_Pipe_Item_End", "Basic_Pipe_Item_Straight", "Basic_Pipe_Item_Corner", "Basic_Pipe_Item_T", "Basic_Pipe_Item_Cross"] },
+            { "Position": {"X": 0, "Y": 0, "Z": 1}, "IncludeOrExclude": "Exclude", "BlockTypes": ["Basic_Pipe_Item", "Basic_Pipe_Item_Isolated", "Basic_Pipe_Item_End", "Basic_Pipe_Item_Straight", "Basic_Pipe_Item_Corner", "Basic_Pipe_Item_T", "Basic_Pipe_Item_Cross"] },
+            { "Position": {"X": -1, "Y": 0, "Z": 0}, "IncludeOrExclude": "Exclude", "BlockTypes": ["Basic_Pipe_Item", "Basic_Pipe_Item_Isolated", "Basic_Pipe_Item_End", "Basic_Pipe_Item_Straight", "Basic_Pipe_Item_Corner", "Basic_Pipe_Item_T", "Basic_Pipe_Item_Cross"] }
+          ]
+        }
+      ]
+    },
+    "t_junction": {
+      "PatternsToMatchAnyOf": [
+        {
+          "Type": "Custom",
+          "TransformRulesToOrientation": false,
+          "AllowedPatternTransformations": { "IsCardinallyRotatable": true },
+          "RulesToMatch": [
+            { "Position": {"X": 0, "Y": 0, "Z": -1}, "IncludeOrExclude": "Include", "BlockTypes": ["Basic_Pipe_Item", "Basic_Pipe_Item_Isolated", "Basic_Pipe_Item_End", "Basic_Pipe_Item_Straight", "Basic_Pipe_Item_Corner", "Basic_Pipe_Item_T", "Basic_Pipe_Item_Cross"] },
+            { "Position": {"X": 1, "Y": 0, "Z": 0}, "IncludeOrExclude": "Include", "BlockTypes": ["Basic_Pipe_Item", "Basic_Pipe_Item_Isolated", "Basic_Pipe_Item_End", "Basic_Pipe_Item_Straight", "Basic_Pipe_Item_Corner", "Basic_Pipe_Item_T", "Basic_Pipe_Item_Cross"] },
+            { "Position": {"X": -1, "Y": 0, "Z": 0}, "IncludeOrExclude": "Include", "BlockTypes": ["Basic_Pipe_Item", "Basic_Pipe_Item_Isolated", "Basic_Pipe_Item_End", "Basic_Pipe_Item_Straight", "Basic_Pipe_Item_Corner", "Basic_Pipe_Item_T", "Basic_Pipe_Item_Cross"] },
+            { "Position": {"X": 0, "Y": 0, "Z": 1}, "IncludeOrExclude": "Exclude", "BlockTypes": ["Basic_Pipe_Item", "Basic_Pipe_Item_Isolated", "Basic_Pipe_Item_End", "Basic_Pipe_Item_Straight", "Basic_Pipe_Item_Corner", "Basic_Pipe_Item_T", "Basic_Pipe_Item_Cross"] }
+          ]
+        }
+      ]
+    },
+    "cross": {
+      "PatternsToMatchAnyOf": [
+        {
+          "Type": "Custom",
+          "TransformRulesToOrientation": false,
+          "RulesToMatch": [
+            { "Position": {"X": 0, "Y": 0, "Z": -1}, "IncludeOrExclude": "Include", "BlockTypes": ["Basic_Pipe_Item", "Basic_Pipe_Item_Isolated", "Basic_Pipe_Item_End", "Basic_Pipe_Item_Straight", "Basic_Pipe_Item_Corner", "Basic_Pipe_Item_T", "Basic_Pipe_Item_Cross"] },
+            { "Position": {"X": 1, "Y": 0, "Z": 0}, "IncludeOrExclude": "Include", "BlockTypes": ["Basic_Pipe_Item", "Basic_Pipe_Item_Isolated", "Basic_Pipe_Item_End", "Basic_Pipe_Item_Straight", "Basic_Pipe_Item_Corner", "Basic_Pipe_Item_T", "Basic_Pipe_Item_Cross"] },
+            { "Position": {"X": 0, "Y": 0, "Z": 1}, "IncludeOrExclude": "Include", "BlockTypes": ["Basic_Pipe_Item", "Basic_Pipe_Item_Isolated", "Basic_Pipe_Item_End", "Basic_Pipe_Item_Straight", "Basic_Pipe_Item_Corner", "Basic_Pipe_Item_T", "Basic_Pipe_Item_Cross"] },
+            { "Position": {"X": -1, "Y": 0, "Z": 0}, "IncludeOrExclude": "Include", "BlockTypes": ["Basic_Pipe_Item", "Basic_Pipe_Item_Isolated", "Basic_Pipe_Item_End", "Basic_Pipe_Item_Straight", "Basic_Pipe_Item_Corner", "Basic_Pipe_Item_T", "Basic_Pipe_Item_Cross"] }
+          ]
+        }
+      ]
+    }
+  }
+}

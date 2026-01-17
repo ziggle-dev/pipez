@@ -1,0 +1,22 @@
+{
+    "Group": "Pipes",
+    "Name": "PipesPlugin",
+    "Version": "1.0.1",
+    "Description": "A pipes mod for Hytale that allows automatic transport of items between inventories.",
+    "Authors": [
+        {
+            "Name": "doozyz"
+        }
+    ],
+    "Website": "github.com/ziggle-dev",
+    "ServerVersion": "*",
+    "Dependencies": {
+        
+    },
+    "OptionalDependencies": {
+        
+    },
+    "DisabledByDefault": false,
+    "Main": "me.doozyz.plugin.pipes.PipesPlugin",
+    "IncludesAssetPack": true
+}
