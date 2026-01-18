@@ -83,6 +83,7 @@ public class PipesPlugin extends JavaPlugin {
         var worldId = world.getWorldConfig().getUuid();
         LOGGER.atInfo().log("World started: " + worldId + " - registering for pipe network");
         networkManager.registerWorld(worldId, world);
+        connectionManager.registerWorld(worldId, world);
     }
 
     private void onChunkLoaded(ChunkPreLoadProcessEvent event) {

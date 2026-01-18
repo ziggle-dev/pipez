@@ -145,8 +145,10 @@ public class PipeNetwork {
             int idx = (lastIndex + i) % numOutputs;
             BlockPos targetOutput = outputList.get(idx);
 
+            // Allow same node to be both input and output (single pipe with INPUT and OUTPUT connections)
             if (targetOutput.equals(start)) {
-                continue;
+                inputRoundRobinIndex.put(start, (idx + 1) % numOutputs);
+                return Collections.singletonList(start);
             }
 
             List<BlockPos> path = findPathToSpecificOutput(start, targetOutput);

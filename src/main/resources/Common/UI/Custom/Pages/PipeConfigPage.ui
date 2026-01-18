@@ -3,10 +3,6 @@
 
 $C = "../Common.ui";
 
-// Custom styles for mode toggle buttons
-@ModeButtonStyle = $C.@SecondaryTextButtonStyle;
-@ModeButtonSelectedStyle = $C.@TextButtonStyle;
-
 @SectionTitle = Label {
   Style: (FontSize: 14, TextColor: #ccb588, RenderUppercase: true, RenderBold: true);
   Anchor: (Bottom: 8);
@@ -60,37 +56,6 @@ $C.@PageOverlay {
 
         @InfoLabel #NetworkLabel {
           @Text = "Network: Isolated";
-        }
-      }
-
-      @Separator {}
-
-      // Mode Section
-      Group #ModeSection {
-        LayoutMode: Top;
-        Anchor: (Bottom: 12);
-
-        @SectionTitle {
-          @Text = "Mode";
-        }
-
-        Group {
-          LayoutMode: Left;
-          Anchor: (Height: 44, Bottom: 4);
-
-          $C.@SecondaryTextButton #InputModeButton {
-            @Text = "INPUT";
-            Anchor: (Width: 140, Height: 44, Right: 8);
-          }
-
-          $C.@TextButton #OutputModeButton {
-            @Text = "OUTPUT";
-            Anchor: (Width: 140, Height: 44);
-          }
-        }
-
-        @HintLabel {
-          @Text = "INPUT: Pull from inventory | OUTPUT: Push to inventory";
         }
       }
 
@@ -159,10 +124,15 @@ $C.@PageOverlay {
 
       @Separator {}
 
-      // Close Button
+      // Action Buttons
       Group {
         Anchor: (Height: 44);
-        LayoutMode: Middle;
+        LayoutMode: Left;
+
+        $C.@TextButton #ConnectionsButton {
+          @Text = "Connections";
+          Anchor: (Width: 150, Height: 44, Right: 8);
+        }
 
         $C.@SecondaryTextButton #CloseButton {
           @Text = "Close";

@@ -5,8 +5,12 @@ import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.chunk.WorldChunk;
+import me.doozyz.plugin.pipes.PipesPlugin;
+import me.doozyz.plugin.pipes.network.PipeNetworkManager;
+import me.doozyz.plugin.pipes.network.PipeNode;
 import me.doozyz.plugin.pipes.util.BlockPos;
 import me.doozyz.plugin.pipes.util.ChunkBlockHelper;
+import me.doozyz.plugin.pipes.util.Direction;
 import me.doozyz.plugin.pipes.util.PipeType;
 
 import javax.annotation.Nonnull;
@@ -26,6 +30,8 @@ public class PipeConnectionManager {
     public static final int EAST = 2;
     public static final int SOUTH = 4;
     public static final int WEST = 8;
+    public static final int UP = 16;
+    public static final int DOWN = 32;
 
     public enum ConnectionShape {
         ISOLATED("isolated"),
@@ -46,23 +52,32 @@ public class PipeConnectionManager {
         }
 
         public static ConnectionShape fromMask(int mask) {
-            int connectionCount = Integer.bitCount(mask);
-            switch (connectionCount) {
+            int horizontalMask = mask & (NORTH | EAST | SOUTH | WEST);
+            int verticalMask = mask & (UP | DOWN);
+            int horizontalCount = Integer.bitCount(horizontalMask);
+            int verticalCount = Integer.bitCount(verticalMask);
+            int totalCount = horizontalCount + verticalCount;
+
+            switch (totalCount) {
                 case 0:
                     return ISOLATED;
                 case 1:
                     return END;
                 case 2:
-                    if (mask == (NORTH | SOUTH) || mask == (EAST | WEST)) {
+                    // Check for straight (opposite directions)
+                    if (horizontalMask == (NORTH | SOUTH) || horizontalMask == (EAST | WEST)) {
+                        return STRAIGHT;
+                    }
+                    // Vertical straight (up-down only)
+                    if (verticalMask == (UP | DOWN) && horizontalCount == 0) {
                         return STRAIGHT;
                     }
                     return CORNER;
                 case 3:
                     return T_JUNCTION;
-                case 4:
-                    return CROSS;
                 default:
-                    return ISOLATED;
+                    // 4, 5, or 6 connections - use cross (best visual fit)
+                    return CROSS;
             }
         }
     }
@@ -101,7 +116,9 @@ public class PipeConnectionManager {
             center.offset(0, 0, -1),  // North
             center.offset(1, 0, 0),   // East
             center.offset(0, 0, 1),   // South
-            center.offset(-1, 0, 0)   // West
+            center.offset(-1, 0, 0),  // West
+            center.offset(0, 1, 0),   // Up
+            center.offset(0, -1, 0)   // Down
         };
         for (BlockPos neighborPos : neighbors) {
             if (isPipeAt(world, neighborPos)) {
@@ -145,6 +162,15 @@ public class PipeConnectionManager {
         scheduleNearbyPipeUpdates(worldId, world, inventoryPos, 3, 50);
     }
 
+    public void onConnectionModeChanged(@Nonnull UUID worldId, @Nonnull BlockPos pipePos) {
+        scheduleUpdate(worldId, pipePos, 1);
+
+        World world = worldReferences.get(worldId);
+        if (world != null) {
+            scheduleNeighborUpdates(worldId, world, pipePos, 1);
+        }
+    }
+
     private void updatePipeConnectionsInternal(@Nonnull UUID worldId, @Nonnull BlockPos position) {
         World world = worldReferences.get(worldId);
         if (world == null) {
@@ -162,60 +188,118 @@ public class PipeConnectionManager {
     private int calculateConnectionMask(@Nonnull World world, @Nonnull BlockPos position) {
         int mask = 0;
 
-        BlockPos north = position.offset(0, 0, -1);
-        if (isPipeAt(world, north) || ChunkBlockHelper.hasInventoryAt(world, north)) {
+        PipeNetworkManager networkManager = PipesPlugin.getInstance().getNetworkManager();
+        UUID worldId = world.getWorldConfig().getUuid();
+        PipeNode node = networkManager.getPipeAt(worldId, position);
+
+        // Check each direction, respecting connection modes
+        if (shouldConnect(world, worldId, position, node, Direction.NORTH)) {
             mask |= NORTH;
         }
-
-        BlockPos east = position.offset(1, 0, 0);
-        if (isPipeAt(world, east) || ChunkBlockHelper.hasInventoryAt(world, east)) {
+        if (shouldConnect(world, worldId, position, node, Direction.EAST)) {
             mask |= EAST;
         }
-
-        BlockPos south = position.offset(0, 0, 1);
-        if (isPipeAt(world, south) || ChunkBlockHelper.hasInventoryAt(world, south)) {
+        if (shouldConnect(world, worldId, position, node, Direction.SOUTH)) {
             mask |= SOUTH;
         }
-
-        BlockPos west = position.offset(-1, 0, 0);
-        if (isPipeAt(world, west) || ChunkBlockHelper.hasInventoryAt(world, west)) {
+        if (shouldConnect(world, worldId, position, node, Direction.WEST)) {
             mask |= WEST;
+        }
+        if (shouldConnect(world, worldId, position, node, Direction.UP)) {
+            mask |= UP;
+        }
+        if (shouldConnect(world, worldId, position, node, Direction.DOWN)) {
+            mask |= DOWN;
         }
 
         return mask;
     }
 
-    // rotation indices: 0=North, 1=West(90°CCW), 2=South(180°), 3=East(270°CCW)
+    private boolean shouldConnect(@Nonnull World world, @Nonnull UUID worldId, @Nonnull BlockPos position,
+                                   @Nullable PipeNode node, @Nonnull Direction direction) {
+        // If this pipe has the direction set to IGNORED, don't connect
+        if (node != null && node.isConnectionIgnored(direction)) {
+            return false;
+        }
+
+        BlockPos neighborPos = position.offset(direction);
+
+        // Check if there's a pipe at the neighbor position
+        PipeNetworkManager networkManager = PipesPlugin.getInstance().getNetworkManager();
+        PipeNode neighborNode = networkManager.getPipeAt(worldId, neighborPos);
+
+        if (neighborNode != null) {
+            // There's a pipe - check if the neighbor has this direction ignored
+            return !neighborNode.isConnectionIgnored(direction.getOpposite());
+        }
+
+        // Check for inventory
+        return ChunkBlockHelper.hasInventoryAt(world, neighborPos);
+    }
+
+    // Rotation index calculation: roll * 16 + pitch * 4 + yaw
+    // Rotation ordinals: None=0, Ninety=1, OneEighty=2, TwoSeventy=3
+    // Vertical rotation uses pitch=90° (ordinal 1) -> base index 4
+    private static final int PITCH_90 = 4;   // 0*16 + 1*4 + 0 = vertical pointing up
+    private static final int PITCH_270 = 12; // 0*16 + 3*4 + 0 = vertical pointing down
+
     private int calculateRotation(int mask, ConnectionShape shape) {
+        int horizontalMask = mask & (NORTH | EAST | SOUTH | WEST);
+        int verticalMask = mask & (UP | DOWN);
+        boolean hasUp = (verticalMask & UP) != 0;
+        boolean hasDown = (verticalMask & DOWN) != 0;
+        boolean isVerticalOnly = horizontalMask == 0 && verticalMask != 0;
+
         switch (shape) {
             case ISOLATED:
             case CROSS:
                 return 0;
 
             case END:
-                if ((mask & NORTH) != 0) return 0;
-                if ((mask & EAST) != 0) return 3;
-                if ((mask & SOUTH) != 0) return 2;
-                if ((mask & WEST) != 0) return 1;
+                // Horizontal end rotations
+                if ((horizontalMask & NORTH) != 0) return 0;
+                if ((horizontalMask & EAST) != 0) return 3;
+                if ((horizontalMask & SOUTH) != 0) return 2;
+                if ((horizontalMask & WEST) != 0) return 1;
+                // Vertical-only end: use pitch rotation
+                if (hasUp) return PITCH_90;
+                if (hasDown) return PITCH_270;
                 return 0;
 
             case STRAIGHT:
-                if ((mask & NORTH) != 0 && (mask & SOUTH) != 0) return 0;
-                if ((mask & EAST) != 0 && (mask & WEST) != 0) return 1;
+                // Horizontal straight
+                if ((horizontalMask & NORTH) != 0 && (horizontalMask & SOUTH) != 0) return 0;
+                if ((horizontalMask & EAST) != 0 && (horizontalMask & WEST) != 0) return 1;
+                // Vertical straight (up-down): use pitch rotation
+                if (isVerticalOnly) return PITCH_90;
                 return 0;
 
             case CORNER:
-                if ((mask & NORTH) != 0 && (mask & EAST) != 0) return 0;
-                if ((mask & EAST) != 0 && (mask & SOUTH) != 0) return 3;
-                if ((mask & SOUTH) != 0 && (mask & WEST) != 0) return 2;
-                if ((mask & WEST) != 0 && (mask & NORTH) != 0) return 1;
+                // Horizontal corner rotations
+                if ((horizontalMask & NORTH) != 0 && (horizontalMask & EAST) != 0) return 0;
+                if ((horizontalMask & EAST) != 0 && (horizontalMask & SOUTH) != 0) return 3;
+                if ((horizontalMask & SOUTH) != 0 && (horizontalMask & WEST) != 0) return 2;
+                if ((horizontalMask & WEST) != 0 && (horizontalMask & NORTH) != 0) return 1;
+                // Vertical + horizontal corner: use pitch + yaw combination
+                if (hasUp || hasDown) {
+                    int pitchBase = hasUp ? PITCH_90 : PITCH_270;
+                    if ((horizontalMask & NORTH) != 0) return pitchBase;
+                    if ((horizontalMask & EAST) != 0) return pitchBase + 1;
+                    if ((horizontalMask & SOUTH) != 0) return pitchBase + 2;
+                    if ((horizontalMask & WEST) != 0) return pitchBase + 3;
+                }
                 return 0;
 
             case T_JUNCTION:
-                if ((mask & SOUTH) == 0) return 0;
-                if ((mask & WEST) == 0) return 3;
-                if ((mask & NORTH) == 0) return 2;
-                if ((mask & EAST) == 0) return 1;
+                // For T-junction, find which horizontal direction is missing
+                if ((horizontalMask & SOUTH) == 0 && Integer.bitCount(horizontalMask) >= 2) return 0;
+                if ((horizontalMask & WEST) == 0 && Integer.bitCount(horizontalMask) >= 2) return 3;
+                if ((horizontalMask & NORTH) == 0 && Integer.bitCount(horizontalMask) >= 2) return 2;
+                if ((horizontalMask & EAST) == 0 && Integer.bitCount(horizontalMask) >= 2) return 1;
+                // Mixed vertical+horizontal T-junctions: use pitch
+                if (hasUp || hasDown) {
+                    return hasUp ? PITCH_90 : PITCH_270;
+                }
                 return 0;
 
             default:

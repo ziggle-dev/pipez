@@ -9,6 +9,8 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.chunk.WorldChunk;
 import com.hypixel.hytale.server.core.universe.world.meta.BlockState;
 import com.hypixel.hytale.server.core.universe.world.meta.state.ItemContainerBlockState;
+import me.doozyz.plugin.pipes.PipesPlugin;
+import me.doozyz.plugin.pipes.connection.PipeConnectionManager;
 import me.doozyz.plugin.pipes.util.BlockPos;
 import me.doozyz.plugin.pipes.util.Direction;
 import me.doozyz.plugin.pipes.util.PipeType;
@@ -25,7 +27,7 @@ public class PipeNetworkManager {
     private static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();
 
     private static final String SAVE_FILE_NAME = "pipe_networks.dat";
-    private static final int SAVE_FORMAT_VERSION = 2;
+    private static final int SAVE_FORMAT_VERSION = 4;
     private static final long AUTO_SAVE_INTERVAL = 1200;
     private static final int RETRY_INTERVAL = 20;
     private static final int MAX_RETRIES = 10;
@@ -62,7 +64,6 @@ public class PipeNetworkManager {
         dirty = true;
 
         PipeNode newNode = new PipeNode(worldId, position, pipeType);
-        newNode.setMode(PipeNode.PipeMode.OUTPUT);
 
         worldPipes.computeIfAbsent(worldId, k -> new ConcurrentHashMap<>()).put(position, newNode);
 
@@ -205,56 +206,6 @@ public class PipeNetworkManager {
         LOGGER.atFine().log("Pipe removed at " + position);
     }
 
-    public PipeNode.PipeMode togglePipeMode(UUID worldId, BlockPos position) {
-        PipeNode node = getPipeAt(worldId, position);
-        if (node == null) return null;
-
-        dirty = true;
-        PipeNode.PipeMode newMode = node.getMode() == PipeNode.PipeMode.INPUT
-            ? PipeNode.PipeMode.OUTPUT
-            : PipeNode.PipeMode.INPUT;
-
-        node.setMode(newMode);
-
-        PipeNetwork network = node.getNetwork();
-        if (network != null) {
-            if (newMode == PipeNode.PipeMode.INPUT) {
-                network.unmarkAsOutput(position);
-                network.markAsInput(position);
-            } else {
-                network.unmarkAsInput(position);
-                network.markAsOutput(position);
-            }
-        }
-
-        LOGGER.atInfo().log("Pipe mode changed to " + newMode + " at " + position);
-        return newMode;
-    }
-
-    public PipeNode.PipeMode setPipeMode(UUID worldId, BlockPos position, PipeNode.PipeMode mode) {
-        PipeNode node = getPipeAt(worldId, position);
-        if (node == null) return null;
-
-        if (node.getMode() == mode) return mode;
-
-        dirty = true;
-        node.setMode(mode);
-
-        PipeNetwork network = node.getNetwork();
-        if (network != null) {
-            if (mode == PipeNode.PipeMode.INPUT) {
-                network.unmarkAsOutput(position);
-                network.markAsInput(position);
-            } else {
-                network.unmarkAsInput(position);
-                network.markAsOutput(position);
-            }
-        }
-
-        LOGGER.atInfo().log("Pipe mode set to " + mode + " at " + position);
-        return mode;
-    }
-
     public boolean setPipePriority(UUID worldId, BlockPos position, int priority) {
         PipeNode node = getPipeAt(worldId, position);
         if (node == null) return false;
@@ -272,6 +223,98 @@ public class PipeNetworkManager {
     public PipeNode getPipeAt(UUID worldId, BlockPos position) {
         Map<BlockPos, PipeNode> pipes = worldPipes.get(worldId);
         return pipes != null ? pipes.get(position) : null;
+    }
+
+    public World getWorld(UUID worldId) {
+        return worldReferences.get(worldId);
+    }
+
+    public boolean setConnectionMode(UUID worldId, BlockPos position, Direction direction, PipeNode.ConnectionMode mode) {
+        PipeNode node = getPipeAt(worldId, position);
+        if (node == null) return false;
+
+        dirty = true;
+        node.setConnectionMode(direction, mode);
+
+        // Handle pipe disconnection when set to IGNORED
+        if (mode == PipeNode.ConnectionMode.IGNORED) {
+            BlockPos neighborPos = position.offset(direction);
+            PipeNode neighborPipe = getPipeAt(worldId, neighborPos);
+
+            if (neighborPipe != null) {
+                // Remove connection from both pipes
+                node.removeConnection(direction);
+                neighborPipe.removeConnection(direction.getOpposite());
+
+                // This may split the network
+                PipeNetwork network = node.getNetwork();
+                if (network != null) {
+                    rebuildNetworksAfterRemoval(worldId, network, null);
+                }
+
+                LOGGER.atInfo().log("Pipe connection severed between " + position + " and " + neighborPos);
+            }
+        } else {
+            // Reconnect to neighboring pipe if exists and we're not IGNORED
+            BlockPos neighborPos = position.offset(direction);
+            PipeNode neighborPipe = getPipeAt(worldId, neighborPos);
+
+            if (neighborPipe != null && !node.hasConnection(direction)) {
+                // Check if neighbor also allows connection
+                if (!neighborPipe.isConnectionIgnored(direction.getOpposite())) {
+                    node.addConnection(direction);
+                    neighborPipe.addConnection(direction.getOpposite());
+
+                    // May need to merge networks
+                    PipeNetwork nodeNetwork = node.getNetwork();
+                    PipeNetwork neighborNetwork = neighborPipe.getNetwork();
+
+                    if (nodeNetwork != null && neighborNetwork != null && nodeNetwork != neighborNetwork) {
+                        nodeNetwork.merge(neighborNetwork);
+                        Set<PipeNetwork> networks = worldNetworks.get(worldId);
+                        if (networks != null) {
+                            networks.remove(neighborNetwork);
+                        }
+                    }
+
+                    LOGGER.atInfo().log("Pipe connection restored between " + position + " and " + neighborPos);
+                }
+            }
+        }
+
+        updateNetworkMarkers(node);
+
+        // Update visual connections
+        PipeConnectionManager connectionManager = PipesPlugin.getInstance().getConnectionManager();
+        if (connectionManager != null) {
+            connectionManager.onConnectionModeChanged(worldId, position);
+        }
+
+        LOGGER.atFine().log("Connection mode for " + direction + " set to " + mode + " at " + position);
+        return true;
+    }
+
+    private void updateNetworkMarkers(PipeNode node) {
+        PipeNetwork network = node.getNetwork();
+        if (network == null) return;
+
+        BlockPos position = node.getPosition();
+
+        // Check if node has any INPUT or OUTPUT connections
+        boolean hasInput = node.hasAnyInputConnection();
+        boolean hasOutput = node.hasAnyOutputConnection();
+
+        if (hasInput) {
+            network.markAsInput(position);
+        } else {
+            network.unmarkAsInput(position);
+        }
+
+        if (hasOutput) {
+            network.markAsOutput(position);
+        } else {
+            network.unmarkAsOutput(position);
+        }
     }
 
     public void onChunkLoaded(UUID worldId, WorldChunk chunk) {
@@ -433,9 +476,10 @@ public class PipeNetworkManager {
             // Restore input/output markers for nodes with inventory connections
             for (PipeNode node : nodesInNewNetwork) {
                 if (hasInventoryConnection(worldId, node)) {
-                    if (node.getMode() == PipeNode.PipeMode.INPUT) {
+                    if (node.hasAnyInputConnection()) {
                         newNetwork.markAsInput(node.getPosition());
-                    } else {
+                    }
+                    if (node.hasAnyOutputConnection()) {
                         newNetwork.markAsOutput(node.getPosition());
                     }
                 }
@@ -499,14 +543,11 @@ public class PipeNetworkManager {
         connectedInventories.put(inventoryPos, container);
         node.addConnection(direction);
 
-        PipeNetwork network = node.getNetwork();
-        if (network != null) {
-            if (node.getMode() == PipeNode.PipeMode.INPUT) {
-                network.markAsInput(node.getPosition());
-            } else {
-                network.markAsOutput(node.getPosition());
-            }
-        }
+        // Don't set a default mode - let it use the implicit default (OUTPUT)
+        // This way pipes default to being output nodes (destinations)
+        // Users set a direction to INPUT to make a pipe pull from an inventory
+
+        updateNetworkMarkers(node);
     }
 
     private void processInventoryConnectionRetries() {
@@ -589,20 +630,29 @@ public class PipeNetworkManager {
         PipeNode destNode = network.getNode(path.get(path.size() - 1));
         if (destNode == null) return;
 
-        ItemContainer sourceContainer = findAdjacentInventory(sourceNode);
-        ItemContainer destContainer = findAdjacentInventory(destNode);
+        // Source needs INPUT connections (pulling from inventory)
+        ItemContainer sourceContainer = findAdjacentInventoryWithMode(sourceNode, PipeNode.ConnectionMode.INPUT);
+        // Destination needs OUTPUT connections (pushing to inventory)
+        ItemContainer destContainer = findAdjacentInventoryWithMode(destNode, PipeNode.ConnectionMode.OUTPUT);
 
         if (sourceContainer != null && destContainer != null) {
             transferItems(sourceContainer, destContainer, sourceNode.getPipeType().getItemsPerTransfer());
         }
     }
 
-    private ItemContainer findAdjacentInventory(PipeNode node) {
+    private ItemContainer findAdjacentInventoryWithMode(PipeNode node, PipeNode.ConnectionMode requiredMode) {
         World world = worldReferences.get(node.getWorldId());
         if (world == null) return null;
 
         for (Direction dir : Direction.values()) {
+            // Only check directions with the required mode
+            if (node.getConnectionMode(dir) != requiredMode) continue;
+
             BlockPos adjacent = node.getPosition().offset(dir);
+
+            // Skip if this is another pipe
+            if (getPipeAt(node.getWorldId(), adjacent) != null) continue;
+
             WorldChunk chunk = world.getChunkIfLoaded(ChunkUtil.indexChunkFromBlock(adjacent.getX(), adjacent.getZ()));
             if (chunk == null) continue;
 
@@ -686,8 +736,15 @@ public class PipeNetworkManager {
                         out.writeInt(node.getPosition().getY());
                         out.writeInt(node.getPosition().getZ());
                         out.writeUTF(node.getPipeType().name());
-                        out.writeUTF(node.getMode().name());
-                        out.writeInt(node.getPriority()); // v2: priority
+                        out.writeInt(node.getPriority());
+
+                        // v3: per-direction connection modes
+                        var connectionModes = node.getConnectionModes();
+                        out.writeInt(connectionModes.size());
+                        for (var entry : connectionModes.entrySet()) {
+                            out.writeUTF(entry.getKey().name());
+                            out.writeUTF(entry.getValue().name());
+                        }
                     }
                 }
             }
@@ -724,9 +781,35 @@ public class PipeNetworkManager {
                     UUID worldId = new UUID(in.readLong(), in.readLong());
                     BlockPos position = new BlockPos(in.readInt(), in.readInt(), in.readInt());
                     PipeType pipeType = PipeType.valueOf(in.readUTF());
-                    PipeNode.PipeMode mode = PipeNode.PipeMode.valueOf(in.readUTF());
-                    int priority = (version >= 2) ? in.readInt() : 0; // v2: priority
-                    loadedPipes.add(new LoadedPipeData(worldId, position, pipeType, mode, priority));
+
+                    int priority;
+                    Map<Direction, PipeNode.ConnectionMode> connectionModes = new EnumMap<>(Direction.class);
+
+                    if (version >= 4) {
+                        // v4: no global mode, just priority and connection modes
+                        priority = in.readInt();
+                        int modeCount = in.readInt();
+                        for (int j = 0; j < modeCount; j++) {
+                            Direction dir = Direction.valueOf(in.readUTF());
+                            PipeNode.ConnectionMode connMode = PipeNode.ConnectionMode.valueOf(in.readUTF());
+                            connectionModes.put(dir, connMode);
+                        }
+                    } else {
+                        // Legacy format (v1-v3): skip global mode
+                        in.readUTF(); // Skip old PipeMode
+                        priority = (version >= 2) ? in.readInt() : 0;
+
+                        if (version >= 3) {
+                            int modeCount = in.readInt();
+                            for (int j = 0; j < modeCount; j++) {
+                                Direction dir = Direction.valueOf(in.readUTF());
+                                PipeNode.ConnectionMode connMode = PipeNode.ConnectionMode.valueOf(in.readUTF());
+                                connectionModes.put(dir, connMode);
+                            }
+                        }
+                    }
+
+                    loadedPipes.add(new LoadedPipeData(worldId, position, pipeType, priority, connectionModes));
                 } catch (IllegalArgumentException e) {
                     LOGGER.atWarning().log("Skipping invalid pipe " + i);
                 }
@@ -741,13 +824,15 @@ public class PipeNetworkManager {
         }
     }
 
-    private record LoadedPipeData(UUID worldId, BlockPos position, PipeType pipeType, PipeNode.PipeMode mode, int priority) {}
+    private record LoadedPipeData(UUID worldId, BlockPos position, PipeType pipeType, int priority, Map<Direction, PipeNode.ConnectionMode> connectionModes) {}
 
     private void rebuildNetworksFromLoadedData(List<LoadedPipeData> loadedPipes) {
         for (LoadedPipeData data : loadedPipes) {
             PipeNode node = new PipeNode(data.worldId, data.position, data.pipeType);
-            node.setMode(data.mode);
             node.setPriority(data.priority);
+            for (var entry : data.connectionModes.entrySet()) {
+                node.setConnectionMode(entry.getKey(), entry.getValue());
+            }
             worldPipes.computeIfAbsent(data.worldId, k -> new ConcurrentHashMap<>()).put(data.position, node);
         }
 

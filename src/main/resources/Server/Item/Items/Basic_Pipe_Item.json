@@ -41,17 +41,11 @@
       }
     ],
     "DrawType": "Model",
+    "VariantRotation": "UpDownNESW",
     "Group": "Pipes",
     "HitboxType": "Full",
     "Material": "Solid",
     "Opacity": "Solid",
-    "Support": {
-      "Down": [
-        {
-          "FaceType": "Full"
-        }
-      ]
-    },
     "BlockSoundSetId": "Stone",
     "Gathering": {
       "Breaking": {

@@ -4,24 +4,27 @@ import me.doozyz.plugin.pipes.util.BlockPos;
 import me.doozyz.plugin.pipes.util.Direction;
 import me.doozyz.plugin.pipes.util.PipeType;
 
+import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
 public class PipeNode {
 
-    public enum PipeMode {
+    public enum ConnectionMode {
         INPUT,
-        OUTPUT
+        OUTPUT,
+        IGNORED
     }
 
     private final UUID worldId;
     private final BlockPos position;
     private final PipeType pipeType;
     private final Set<Direction> connections;
+    private final Map<Direction, ConnectionMode> connectionModes;
     private PipeNetwork network;
     private int ticksSinceLastTransfer;
-    private PipeMode mode;
     private int priority;
 
     public PipeNode(UUID worldId, BlockPos position, PipeType pipeType) {
@@ -29,8 +32,8 @@ public class PipeNode {
         this.position = position;
         this.pipeType = pipeType;
         this.connections = EnumSet.noneOf(Direction.class);
+        this.connectionModes = new EnumMap<>(Direction.class);
         this.ticksSinceLastTransfer = 0;
-        this.mode = PipeMode.OUTPUT;
         this.priority = 0;
     }
 
@@ -56,10 +59,57 @@ public class PipeNode {
 
     public void removeConnection(Direction direction) {
         connections.remove(direction);
+        // Don't remove connectionMode - it tracks user preference, not physical connection
     }
 
     public boolean hasConnection(Direction direction) {
         return connections.contains(direction);
+    }
+
+    public ConnectionMode getConnectionMode(Direction direction) {
+        return connectionModes.getOrDefault(direction, ConnectionMode.OUTPUT);
+    }
+
+    public void setConnectionMode(Direction direction, ConnectionMode mode) {
+        if (mode == ConnectionMode.IGNORED) {
+            connectionModes.put(direction, mode);
+        } else {
+            connectionModes.put(direction, mode);
+        }
+    }
+
+    public Map<Direction, ConnectionMode> getConnectionModes() {
+        return connectionModes;
+    }
+
+    public boolean isConnectionIgnored(Direction direction) {
+        return connectionModes.get(direction) == ConnectionMode.IGNORED;
+    }
+
+    public boolean isConnectionInput(Direction direction) {
+        return connectionModes.getOrDefault(direction, ConnectionMode.OUTPUT) == ConnectionMode.INPUT;
+    }
+
+    public boolean isConnectionOutput(Direction direction) {
+        return connectionModes.getOrDefault(direction, ConnectionMode.OUTPUT) == ConnectionMode.OUTPUT;
+    }
+
+    public boolean hasAnyInputConnection() {
+        return connectionModes.values().stream().anyMatch(mode -> mode == ConnectionMode.INPUT);
+    }
+
+    public boolean hasAnyOutputConnection() {
+        // Check for explicit OUTPUT modes
+        if (connectionModes.values().stream().anyMatch(mode -> mode == ConnectionMode.OUTPUT)) {
+            return true;
+        }
+        // Connections without explicit modes default to OUTPUT
+        for (Direction dir : connections) {
+            if (!connectionModes.containsKey(dir)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public PipeNetwork getNetwork() {
@@ -68,14 +118,6 @@ public class PipeNode {
 
     public void setNetwork(PipeNetwork network) {
         this.network = network;
-    }
-
-    public PipeMode getMode() {
-        return mode;
-    }
-
-    public void setMode(PipeMode mode) {
-        this.mode = mode;
     }
 
     public int getPriority() {

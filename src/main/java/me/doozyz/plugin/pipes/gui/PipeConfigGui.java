@@ -3,12 +3,12 @@ package me.doozyz.plugin.pipes.gui;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
-import com.hypixel.hytale.server.core.ui.Value;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.logger.HytaleLogger;
 import com.hypixel.hytale.protocol.packets.interface_.CustomPageLifetime;
 import com.hypixel.hytale.protocol.packets.interface_.CustomUIEventBindingType;
+import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.entity.entities.player.pages.InteractiveCustomUIPage;
 import com.hypixel.hytale.server.core.ui.builder.EventData;
 import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder;
@@ -28,9 +28,6 @@ import java.util.concurrent.ConcurrentHashMap;
 public class PipeConfigGui extends InteractiveCustomUIPage<PipeConfigGui.PipeEventData> {
 
     private static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();
-
-    private static final Value<String> MODE_BUTTON_STYLE = Value.ref("Common.ui", "SecondaryTextButtonStyle");
-    private static final Value<String> MODE_BUTTON_SELECTED_STYLE = Value.ref("Common.ui", "DefaultTextButtonStyle");
 
     private static final Map<UUID, PipeGuiSession> activeSessions = new ConcurrentHashMap<>();
 
@@ -70,35 +67,12 @@ public class PipeConfigGui extends InteractiveCustomUIPage<PipeConfigGui.PipeEve
 
         commandBuilder.set("#PriorityValue.Text", String.valueOf(node.getPriority()));
 
-        boolean isInput = node.getMode() == PipeNode.PipeMode.INPUT;
-        if (isInput) {
-            commandBuilder.set("#InputModeButton.Style", MODE_BUTTON_SELECTED_STYLE);
-            commandBuilder.set("#OutputModeButton.Style", MODE_BUTTON_STYLE);
-        } else {
-            commandBuilder.set("#InputModeButton.Style", MODE_BUTTON_STYLE);
-            commandBuilder.set("#OutputModeButton.Style", MODE_BUTTON_SELECTED_STYLE);
-        }
-
         commandBuilder.set("#NetworkStatsSection.Visible", hasNetwork);
         if (hasNetwork) {
             commandBuilder.set("#PipeCountLabel.Text", "Pipes in network: " + node.getNetwork().size());
             commandBuilder.set("#InputCountLabel.Text", "Input nodes: " + node.getNetwork().getInputNodes().size());
             commandBuilder.set("#OutputCountLabel.Text", "Output nodes: " + node.getNetwork().getOutputNodes().size());
         }
-
-        eventBuilder.addEventBinding(
-            CustomUIEventBindingType.Activating,
-            "#InputModeButton",
-            new EventData().append("Action", "mode").append("Value", "INPUT"),
-            false
-        );
-
-        eventBuilder.addEventBinding(
-            CustomUIEventBindingType.Activating,
-            "#OutputModeButton",
-            new EventData().append("Action", "mode").append("Value", "OUTPUT"),
-            false
-        );
 
         eventBuilder.addEventBinding(
             CustomUIEventBindingType.Activating,
@@ -111,6 +85,13 @@ public class PipeConfigGui extends InteractiveCustomUIPage<PipeConfigGui.PipeEve
             CustomUIEventBindingType.Activating,
             "#PriorityDownButton",
             new EventData().append("Action", "priority").append("Value", "down"),
+            false
+        );
+
+        eventBuilder.addEventBinding(
+            CustomUIEventBindingType.Activating,
+            "#ConnectionsButton",
+            new EventData().append("Action", "connections"),
             false
         );
 
@@ -138,11 +119,6 @@ public class PipeConfigGui extends InteractiveCustomUIPage<PipeConfigGui.PipeEve
         String value = data.value;
 
         switch (action) {
-            case "mode" -> {
-                PipeNode.PipeMode newMode = PipeNode.PipeMode.valueOf(value);
-                networkManager.setPipeMode(worldId, pipePos, newMode);
-                rebuild();
-            }
             case "priority" -> {
                 int currentPriority = node.getPriority();
                 int newPriority = "up".equals(value)
@@ -150,6 +126,14 @@ public class PipeConfigGui extends InteractiveCustomUIPage<PipeConfigGui.PipeEve
                     : Math.max(currentPriority - 1, 0);
                 networkManager.setPipePriority(worldId, pipePos, newPriority);
                 rebuild();
+            }
+            case "connections" -> {
+                // Open the connections page
+                Player playerComponent = store.getComponent(ref, Player.getComponentType());
+                if (playerComponent != null) {
+                    PipeConnectionsGui connectionsGui = new PipeConnectionsGui(playerRef, worldId, pipePos);
+                    playerComponent.getPageManager().openCustomPage(ref, store, connectionsGui);
+                }
             }
             case "close" -> close();
         }

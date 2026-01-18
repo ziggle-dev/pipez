@@ -1,0 +1,260 @@
+// Pipe Connections GUI
+// Shows neighboring blocks in a cross pattern - click icons to cycle modes
+
+$C = "../Common.ui";
+
+@DirectionLabel = Label {
+  Style: (FontSize: 9, TextColor: #6e7da1, HorizontalAlignment: Center, VerticalAlignment: Center);
+  Anchor: (Height: 16, Bottom: 4);
+  Text: @Text;
+};
+
+// Main page overlay
+$C.@PageOverlay {
+  LayoutMode: Middle;
+
+  // Container
+  $C.@Container {
+    Anchor: (Width: 320);
+
+    #Title {
+      $C.@Title {
+        @Text = "Connections";
+      }
+    }
+
+    #Content {
+      // Cross layout with Up in center, Down in bottom-left
+      // Row 1:        North
+      // Row 2: West    Up    East
+      // Row 3: Down   South
+      Group {
+        LayoutMode: Top;
+        Anchor: (Height: 222, Bottom: 4);
+
+        // Top row: North (centered)
+        Group {
+          LayoutMode: Middle;
+          Anchor: (Height: 74);
+
+          Group {
+            LayoutMode: Top;
+            Anchor: (Width: 70, Height: 74);
+
+            @DirectionLabel {
+              @Text = "North";
+            }
+
+            Group #NorthBorder {
+              Anchor: (Width: 52, Height: 52);
+              Background: #3a4a5a;
+              Padding: 2;
+
+              Button #NorthBtn {
+                Anchor: (Full: 0);
+                LayoutMode: Full;
+                Style: (
+                  Hovered: (
+                    Background: #ffffff(0.2),
+                  )
+                );
+
+                ItemIcon #NorthIcon {
+                  Anchor: (Width: 40, Height: 40);
+                }
+              }
+            }
+          }
+        }
+
+        // Middle row: West - Up - East
+        Group {
+          LayoutMode: Middle;
+          Anchor: (Height: 74);
+
+          Group {
+            LayoutMode: Left;
+            Anchor: (Width: 210, Height: 74);
+
+            // West
+            Group {
+              LayoutMode: Top;
+              Anchor: (Width: 70, Height: 74);
+
+              @DirectionLabel {
+                @Text = "West";
+              }
+
+              Group #WestBorder {
+                Anchor: (Width: 52, Height: 52);
+                Background: #3a4a5a;
+                Padding: 2;
+
+                Button #WestBtn {
+                  Anchor: (Full: 0);
+                  LayoutMode: Full;
+                  Style: (
+                    Hovered: (
+                      Background: #ffffff(0.2),
+                    )
+                  );
+
+                  ItemIcon #WestIcon {
+                    Anchor: (Width: 40, Height: 40);
+                  }
+                }
+              }
+            }
+
+            // Up (center)
+            Group {
+              LayoutMode: Top;
+              Anchor: (Width: 70, Height: 74);
+
+              @DirectionLabel {
+                @Text = "Up";
+              }
+
+              Group #UpBorder {
+                Anchor: (Width: 52, Height: 52);
+                Background: #3a4a5a;
+                Padding: 2;
+
+                Button #UpBtn {
+                  Anchor: (Full: 0);
+                  LayoutMode: Full;
+                  Style: (
+                    Hovered: (
+                      Background: #ffffff(0.2),
+                    )
+                  );
+
+                  ItemIcon #UpIcon {
+                    Anchor: (Width: 40, Height: 40);
+                  }
+                }
+              }
+            }
+
+            // East
+            Group {
+              LayoutMode: Top;
+              Anchor: (Width: 70, Height: 74);
+
+              @DirectionLabel {
+                @Text = "East";
+              }
+
+              Group #EastBorder {
+                Anchor: (Width: 52, Height: 52);
+                Background: #3a4a5a;
+                Padding: 2;
+
+                Button #EastBtn {
+                  Anchor: (Full: 0);
+                  LayoutMode: Full;
+                  Style: (
+                    Hovered: (
+                      Background: #ffffff(0.2),
+                    )
+                  );
+
+                  ItemIcon #EastIcon {
+                    Anchor: (Width: 40, Height: 40);
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        // Bottom row: Down - South (aligned with West and Up columns)
+        Group {
+          LayoutMode: Middle;
+          Anchor: (Height: 74);
+
+          Group {
+            LayoutMode: Left;
+            Anchor: (Width: 210, Height: 74);
+
+            // Down (aligned with West)
+            Group {
+              LayoutMode: Top;
+              Anchor: (Width: 70, Height: 74);
+
+              @DirectionLabel {
+                @Text = "Down";
+              }
+
+              Group #DownBorder {
+                Anchor: (Width: 52, Height: 52);
+                Background: #3a4a5a;
+                Padding: 2;
+
+                Button #DownBtn {
+                  Anchor: (Full: 0);
+                  LayoutMode: Full;
+                  Style: (
+                    Hovered: (
+                      Background: #ffffff(0.2),
+                    )
+                  );
+
+                  ItemIcon #DownIcon {
+                    Anchor: (Width: 40, Height: 40);
+                  }
+                }
+              }
+            }
+
+            // South (aligned with Up)
+            Group {
+              LayoutMode: Top;
+              Anchor: (Width: 70, Height: 74);
+
+              @DirectionLabel {
+                @Text = "South";
+              }
+
+              Group #SouthBorder {
+                Anchor: (Width: 52, Height: 52);
+                Background: #3a4a5a;
+                Padding: 2;
+
+                Button #SouthBtn {
+                  Anchor: (Full: 0);
+                  LayoutMode: Full;
+                  Style: (
+                    Hovered: (
+                      Background: #ffffff(0.2),
+                    )
+                  );
+
+                  ItemIcon #SouthIcon {
+                    Anchor: (Width: 40, Height: 40);
+                  }
+                }
+              }
+            }
+
+            // Empty space (aligned with East)
+            Group {
+              Anchor: (Width: 70, Height: 74);
+            }
+          }
+        }
+      }
+
+      // Back button
+      Group {
+        Anchor: (Top: 16, Height: 44);
+        LayoutMode: Middle;
+
+        $C.@SecondaryTextButton #BackButton {
+          @Text = "Back";
+          Anchor: (Width: 120, Height: 44);
+        }
+      }
+    }
+  }
+}
